@@ -1,0 +1,55 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <title>Standings • MLB / NFL / NBA</title>
+  <link rel="stylesheet" href="css/styles.css" />
+</head>
+<body>
+  <header class="topbar">
+    <div class="controls">
+      <label>View
+        <select id="viewMode">
+          <option value="divisions" selected>Divisions</option>
+          <option value="wildcard">Wild Card</option>
+        </select>
+      </label>
+      <label>League
+        <select id="league">
+          <option value="mlb">MLB</option>
+          <option value="nfl">NFL</option>
+          <option value="nba">NBA</option>
+        </select>
+      </label>
+      <label>Season
+        <select id="season"></select>
+      </label>
+      <label class="checkbox">
+        <input type="checkbox" id="autorefresh" checked />
+        Auto-refresh
+      </label>
+      <label class="checkbox">
+        <input type="checkbox" id="manualToggle" />
+        Manual controls
+      </label>
+      <div class="pager hidden" id="pager">
+        <button id="prevBtn" title="Previous">◀</button>
+        <button id="nextBtn" title="Next">▶</button>
+      </div>
+    </div>
+    <div class="header-right">
+      <button id="fullscreenBtn" title="Toggle fullscreen">⛶</button>
+    </div>
+  </header>
+
+  <main id="grid" aria-live="polite"></main>
+
+  <footer class="bottombar">
+    <div id="status" class="meta">Ready.</div>
+    <div id="error" class="error hidden"></div>
+  </footer>
+
+  <script src="js/standings.js"></script>
+</body>
+</html>
