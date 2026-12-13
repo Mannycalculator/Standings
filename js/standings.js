@@ -410,6 +410,28 @@ const manualToggle = document.getElementById('manualToggle');
 const pager = document.getElementById('pager');
 const prevBtn = document.getElementById('prevBtn');
 const nextBtn = document.getElementById('nextBtn');
+const rotateSecsEl = document.getElementById('rotateSecs');
+
+// Rotation speed: remembered in this browser between visits
+try{ const saved = localStorage.getItem('rotateSecs'); if(saved && [...rotateSecsEl.options].some(o=>o.value===saved)) rotateSecsEl.value = saved; }catch{}
+function rotateMs(){ return (Number(rotateSecsEl.value)||15) * 1000; }
+
+// Crossfade: the current divisions fade out and drift up, then the next ones fade in
+const FADE_OUT_MS = 500;
+let switching = false;
+function goToPage(next){
+  if(switching || !getCards().length) return;
+  switching = true;
+  gridEl.classList.remove('swap-in');
+  gridEl.classList.add('swap-out');
+  setTimeout(()=>{
+    gridEl.classList.remove('swap-out');
+    showOnly(next);
+    void gridEl.offsetWidth;
+    gridEl.classList.add('swap-in');
+    switching = false;
+  }, FADE_OUT_MS);
+}
 let rotateTimer = null;
 let currentIdx = 0;
 
@@ -496,7 +518,7 @@ function startAuto(keepPlace=false){
   document.body.classList.add('rotating');
   showOnly(keepPlace ? currentIdx : 0);
   if(rotateTimer) clearInterval(rotateTimer);
-  rotateTimer = setInterval(()=> showOnly(currentIdx+1), 15000);
+  rotateTimer = setInterval(()=> goToPage(currentIdx+1), rotateMs());
 }
 function stopAuto(){ if(rotateTimer) clearInterval(rotateTimer); }
 
@@ -510,8 +532,12 @@ manualToggle.addEventListener('change', ()=>{
     startAuto();
   }
 });
-prevBtn.addEventListener('click', ()=> showOnly(currentIdx-1));
-nextBtn.addEventListener('click', ()=> showOnly(currentIdx+1));
+prevBtn.addEventListener('click', ()=> goToPage(currentIdx-1));
+nextBtn.addEventListener('click', ()=> goToPage(currentIdx+1));
+rotateSecsEl.addEventListener('change', ()=>{
+  try{ localStorage.setItem('rotateSecs', rotateSecsEl.value); }catch{}
+  if(!manualToggle.checked) startAuto(true);
+});
 
 setInterval(()=>{ if(autoEl.checked) render(true); }, 60*1000);
 
