@@ -317,7 +317,7 @@ function cardHtml({conf, label, rows, league, view, cutoff=-1}){
       </div></td>
       ${cols.map(c=>`<td class="num">${cellValue(r,c)}</td>`).join('')}
     </tr>`).join('');
-  return `<article class="card" role="region" aria-label="${conf} ${label}">
+  return `<article class="card" data-conf="${conf}" role="region" aria-label="${conf} ${label}">
     <h3>${conf} <span class="dot">•</span> ${label}</h3>
     <table class="table">
       <thead>${head}</thead>
@@ -413,15 +413,83 @@ const nextBtn = document.getElementById('nextBtn');
 let rotateTimer = null;
 let currentIdx = 0;
 
-function getCards(){ return Array.from(document.querySelectorAll('.card')); }
-function showOnly(idx){
+function getCards(){ return Array.from(gridEl.querySelectorAll('.card')); }
+
+// ---- Pages: which cards are on screen together, scaled to fill the screen ----
+// Landscape: one card per page. Portrait: as many divisions of the same
+// conference as fit (NFL: 2, MLB/NBA: 3) without shrinking the text.
+const CARD_GAP = 28;      // px between stacked cards (before scaling)
+const SCREEN_FILL = 0.95; // use 95% of the screen
+const MIN_PORTRAIT_SCALE = 1.0;
+const BASE_ROW_H = 82;   // matches .table td height in styles.css
+let pages = [];
+
+function isPortrait(){ return window.innerHeight > window.innerWidth; }
+
+function buildPages(){
   const cards = getCards();
-  if(cards.length===0) return;
-  cards.forEach(c=>c.classList.remove('active'));
-  document.body.classList.add('rotating');
-  cards[idx % cards.length].classList.add('active');
-  currentIdx = idx % cards.length;
+  // Group consecutive cards by conference
+  const groups = [];
+  for(const c of cards){
+    const last = groups[groups.length-1];
+    if(last && last.conf === c.dataset.conf) last.cards.push(c);
+    else groups.push({conf: c.dataset.conf, cards: [c]});
+  }
+  let perPage = 1;
+  if(isPortrait() && cards.length){
+    // Measure the cards at natural size
+    gridEl.style.zoom = 1;
+    gridEl.style.removeProperty('--row-h');
+    document.body.classList.remove('rotating');
+    const tallest = Math.max(...cards.map(c=>c.offsetHeight));
+    const width = cards[0].offsetWidth;
+    const smallest = Math.min(...groups.map(g=>g.cards.length));
+    for(let n = smallest; n >= 1; n--){
+      if(smallest % n) continue; // keep pages within one conference
+      const total = n*tallest + (n-1)*CARD_GAP;
+      const scale = Math.min(window.innerWidth*SCREEN_FILL/width, window.innerHeight*SCREEN_FILL/total);
+      if(scale >= MIN_PORTRAIT_SCALE || n === 1){ perPage = n; break; }
+    }
+  }
+  pages = [];
+  for(const g of groups){
+    for(let i=0; i<g.cards.length; i+=perPage) pages.push(g.cards.slice(i, i+perPage));
+  }
 }
+
+function fitToScreen(){
+  const shown = getCards().filter(c=>c.classList.contains('active'));
+  if(!shown.length) return;
+  gridEl.style.zoom = 1;
+  gridEl.style.removeProperty('--row-h');
+  const width = Math.max(...shown.map(c=>c.offsetWidth));
+  const total = shown.reduce((h,c)=>h+c.offsetHeight, 0) + (shown.length-1)*CARD_GAP;
+  const scale = Math.min(window.innerWidth*SCREEN_FILL/width, window.innerHeight*SCREEN_FILL/total);
+  // If width is the limit (portrait), spread the spare height across the rows
+  const spare = window.innerHeight*SCREEN_FILL/scale - total;
+  const rows = shown.reduce((n,c)=>n + c.querySelectorAll('tbody tr').length, 0);
+  const extra = rows ? Math.max(0, Math.min(40, spare/rows)) : 0;
+  gridEl.style.setProperty('--row-h', (BASE_ROW_H + extra) + 'px');
+  gridEl.style.zoom = scale;
+  gridEl.style.height = (window.innerHeight/scale) + 'px';
+}
+
+function showOnly(idx){
+  if(!pages.length) buildPages();
+  if(!pages.length) return;
+  const i = ((idx % pages.length) + pages.length) % pages.length;
+  getCards().forEach(c=>c.classList.remove('active'));
+  document.body.classList.add('rotating');
+  pages[i].forEach(c=>c.classList.add('active'));
+  currentIdx = i;
+  fitToScreen();
+}
+
+let resizeTimer = null;
+window.addEventListener('resize', ()=>{
+  clearTimeout(resizeTimer);
+  resizeTimer = setTimeout(()=>{ buildPages(); showOnly(currentIdx); }, 200);
+});
 function startAuto(keepPlace=false){
   const cards = getCards();
   if(cards.length===0) return;
@@ -442,7 +510,7 @@ manualToggle.addEventListener('change', ()=>{
     startAuto();
   }
 });
-prevBtn.addEventListener('click', ()=> showOnly((currentIdx-1+getCards().length)%getCards().length));
+prevBtn.addEventListener('click', ()=> showOnly(currentIdx-1));
 nextBtn.addEventListener('click', ()=> showOnly(currentIdx+1));
 
 setInterval(()=>{ if(autoEl.checked) render(true); }, 60*1000);
@@ -454,6 +522,7 @@ async function render(keepPlace=false){
     const data = await fetchStandings(leagueEl.value, seasonEl.value);
     if(viewEl.value==='wildcard') renderWildcard(data, leagueEl.value);
     else groupAndRender(data, leagueEl.value);
+    buildPages();
     statusEl.textContent = `Updated ${new Date().toLocaleString()}`;
     if(manualToggle.checked){ pager.classList.remove('hidden'); stopAuto(); showOnly(keepPlace ? currentIdx : 0); }
     else { pager.classList.add('hidden'); startAuto(keepPlace); }

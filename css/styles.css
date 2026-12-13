@@ -56,17 +56,18 @@ select option{background:#0a1c45;color:#fff}
 .error{margin-top:6px;color:#ffb4b4;background:rgba(255,69,58,.15);padding:8px 10px;border-radius:10px;font-size:14px}
 
 /* Layout */
+/* Cards are scaled by JS (fitToScreen) to fill the screen in any orientation */
 main#grid{
-  max-width:1600px;margin:0 auto;
-  padding:96px 16px 80px;
-  display:flex;flex-direction:column;align-items:center;
+  height:100vh;
+  display:flex;flex-direction:column;align-items:center;justify-content:center;
+  gap:28px;
 }
 .section{display:none}
 
 /* Card */
 .card{
-  width:860px;max-width:94vw;
-  margin:24px auto 48px;
+  width:860px;
+  margin:0;
   padding:34px 26px 18px;
   background:var(--card);
   border:1px solid var(--card-border);
@@ -87,7 +88,7 @@ main#grid{
   height:52px;
   color:var(--muted);font-size:22px;font-weight:500;
 }
-.table td{height:82px;font-size:28px;font-weight:500}
+.table td{height:var(--row-h,82px);font-size:28px;font-weight:500}
 .table th.team,.table td.team{text-align:left}
 .table .team-cell{display:flex;align-items:center;gap:16px}
 .table .rank{width:56px;text-align:center;font-size:28px;font-weight:500;position:relative}
@@ -101,15 +102,3 @@ main#grid{
 /* Rotation */
 .rotating .card{display:none}
 .rotating .card.active{display:block}
-
-/* Phones */
-@media (max-width:640px){
-  .card{padding:24px 12px 12px;border-radius:32px}
-  .card h3{font-size:24px;margin-bottom:18px}
-  .table th{font-size:15px;height:40px}
-  .table td{font-size:18px;height:58px}
-  .table .rank{width:34px;font-size:18px}
-  .table .num{width:48px}
-  .logo{width:30px;height:30px}
-  .table .team-cell{gap:10px}
-}
