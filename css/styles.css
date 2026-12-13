@@ -1,100 +1,115 @@
-/* Minimal dark theme dashboard */
+/* Apple Sports–inspired theme */
 :root{
-  --bg:#0b1220;
-  --card:#0e1728;
-  --border:#24324a;
-  --text:#e7eefb;
-  --muted:#94a3b8;
-  --accent:#60a5fa;
+  --bg-top:#10306a;
+  --bg-bottom:#06132e;
+  --card:rgba(6,20,48,.82);
+  --card-border:rgba(255,255,255,.14);
+  --text:#ffffff;
+  --muted:rgba(235,240,255,.52);
+  --divider:rgba(255,255,255,.16);
+  --seg-track:rgba(255,255,255,.09);
+  --seg-on:rgba(190,205,235,.38);
+  --red:#ff453a;
+  --font:-apple-system,BlinkMacSystemFont,"SF Pro Display","SF Pro Text","Inter","Segoe UI",Roboto,Helvetica,Arial,sans-serif;
 }
 *{box-sizing:border-box}
 html,body{height:100%}
-body{margin:0;font-family:Inter,system-ui,Segoe UI,Roboto,Helvetica,Arial,sans-serif;background:var(--bg);color:var(--text);}
-.topbar,.bottombar{position:sticky;left:0;right:0;background:rgba(11,18,32,.92);backdrop-filter:saturate(140%) blur(6px);border-bottom:1px solid var(--border);z-index:10}
-.bottombar{position:fixed;bottom:0;border-top:1px solid var(--border);border-bottom:none;padding:8px 14px;}
-.topbar{top:0;padding:8px 14px;transition:transform .3s ease, opacity .3s ease}
-.hidden{display:none}
+body{
+  margin:0;
+  font-family:var(--font);
+  font-size:18px;
+  color:var(--text);
+  background:linear-gradient(180deg,var(--bg-top) 0%,#0a2150 45%,var(--bg-bottom) 100%) fixed;
+  -webkit-font-smoothing:antialiased;
+  -moz-osx-font-smoothing:grayscale;
+}
+.hidden{display:none !important}
 
-.controls{display:flex;gap:12px;align-items:center;flex-wrap:wrap}
-.controls label{display:flex;gap:8px;align-items:center;color:var(--muted);font-size:14px}
-select{background:var(--card);color:var(--text);border:1px solid var(--border);border-radius:8px;padding:6px 8px}
+/* Top & bottom bars */
+.topbar,.bottombar{
+  position:fixed;left:0;right:0;z-index:10;
+  display:flex;align-items:center;
+  padding:10px 18px;
+  background:rgba(8,22,52,.72);
+  backdrop-filter:saturate(160%) blur(18px);
+  -webkit-backdrop-filter:saturate(160%) blur(18px);
+  transition:transform .3s ease,opacity .3s ease;
+}
+.topbar{top:0;border-bottom:1px solid var(--divider)}
+.bottombar{bottom:0;border-top:1px solid var(--divider);flex-direction:column;align-items:flex-start}
+.topbar.hide{transform:translateY(-100%);opacity:.1}
+.bottombar.hide{transform:translateY(100%);opacity:.1}
+
+.controls{display:flex;gap:14px;align-items:center;flex-wrap:wrap}
+.controls label{display:flex;gap:8px;align-items:center;color:var(--muted);font-size:15px;font-weight:500}
 .checkbox{user-select:none}
 .header-right{margin-left:auto}
-#fullscreenBtn{background:var(--card);color:var(--text);border:1px solid var(--border);border-radius:8px;padding:6px 8px;cursor:pointer}
-
-main#grid{padding:88px 14px 64px;display:grid;grid-template-columns:repeat(auto-fill,minmax(360px,1fr));gap:14px;align-items:start}
-
-.section{grid-column:1/-1}
-.section h2{margin:8px 4px 12px;color:#b6c1d1;font-weight:600;letter-spacing:.2px}
-
-.card{background:var(--card);border:1px solid var(--border);border-radius:16px;overflow:hidden}
-.card h3{margin:0;padding:10px 12px;border-bottom:1px dashed var(--border);font-size:18px;color:#b7c2d0;display:flex;justify-content:space-between;align-items:center}
-.card h3 .badge{font-size:12px;font-weight:600;background:#162035;border:1px solid var(--border);padding:3px 8px;border-radius:999px;color:#cfe1ff}
-.table{width:100%;border-collapse:collapse}
-.table th,.table td{padding:8px 10px;border-bottom:1px solid #172131;text-align:right;font-size:14px}
-.table th{color:#b7bec9;font-weight:700}
-.table td.team{display:flex;align-items:center;gap:10px;text-align:left}
-.logo{width:26px;height:26px;border-radius:6px;background:#0b0f19;display:flex;align-items:center;justify-content:center;overflow:hidden}
-.logo img{max-width:100%;max-height:100%}
-.meta{color:var(--muted);font-size:13px}
-.error{margin-top:8px;color:#ffb4b4;background:#3a1414;padding:8px 10px;border:1px solid #5c1d1d;border-radius:8px}
-
+select,#fullscreenBtn,.pager button{
+  font:inherit;font-size:15px;font-weight:600;
+  background:var(--seg-track);color:var(--text);
+  border:none;border-radius:10px;padding:7px 12px;cursor:pointer;
+}
+select option{background:#0a1c45;color:#fff}
 .pager{display:flex;gap:8px;align-items:center}
-.pager button{background:var(--card);color:var(--text);border:1px solid var(--border);border-radius:8px;padding:6px 10px;cursor:pointer}
-.pager.hidden{display:none}
+
+.meta{color:var(--muted);font-size:13px}
+.error{margin-top:6px;color:#ffb4b4;background:rgba(255,69,58,.15);padding:8px 10px;border-radius:10px;font-size:14px}
+
+/* Layout */
+main#grid{
+  max-width:1600px;margin:0 auto;
+  padding:96px 16px 80px;
+  display:flex;flex-direction:column;align-items:center;
+}
+.section{display:none}
+
+/* Card */
+.card{
+  width:860px;max-width:94vw;
+  margin:24px auto 48px;
+  padding:34px 26px 18px;
+  background:var(--card);
+  border:1px solid var(--card-border);
+  border-radius:44px;
+  box-shadow:0 20px 60px rgba(0,0,0,.35);
+}
+.card h3{
+  margin:0 0 26px;
+  text-align:center;
+  font-size:34px;font-weight:700;letter-spacing:.2px;
+}
+.card h3 .dot{color:var(--muted);font-weight:500;margin:0 6px}
+
+/* Table */
+.table{width:100%;border-collapse:collapse;font-variant-numeric:tabular-nums}
+.table th,.table td{padding:0 10px;text-align:center;border:none}
+.table th{
+  height:52px;
+  color:var(--muted);font-size:22px;font-weight:500;
+}
+.table td{height:82px;font-size:28px;font-weight:500}
+.table th.team,.table td.team{text-align:left}
+.table .team-cell{display:flex;align-items:center;gap:16px}
+.table .rank{width:56px;text-align:center;font-size:28px;font-weight:500;position:relative}
+.table .rank .elim{position:absolute;left:0;top:50%;width:12px;height:2px;background:var(--red);border-radius:2px}
+.table .num{width:96px}
+.table tbody tr:last-child td{border-bottom:1px solid var(--divider)}
+.table tr.cutoff td{border-top:1px solid var(--divider)}
+.logo{width:46px;height:46px;display:flex;align-items:center;justify-content:center;flex:none}
+.logo img{max-width:100%;max-height:100%;object-fit:contain}
 
 /* Rotation */
 .rotating .card{display:none}
 .rotating .card.active{display:block}
 
-/* Auto-hide header only */
-.topbar.hide{transform:translateY(-100%);opacity:.2}
-
-
-/* Center and scale */
-body{font-size:18px}
-main#grid{
-  max-width: 1400px;
-  margin: 0 auto;
-  justify-content: center;
-  grid-template-columns: repeat(auto-fill, minmax(520px, 1fr));
-  gap: 20px;
+/* Phones */
+@media (max-width:640px){
+  .card{padding:24px 12px 12px;border-radius:32px}
+  .card h3{font-size:24px;margin-bottom:18px}
+  .table th{font-size:15px;height:40px}
+  .table td{font-size:18px;height:58px}
+  .table .rank{width:34px;font-size:18px}
+  .table .num{width:48px}
+  .logo{width:30px;height:30px}
+  .table .team-cell{gap:10px}
 }
-.card h3{font-size:22px;padding:14px 16px}
-.table th,.table td{padding:10px 12px;font-size:16px}
-.logo{width:32px;height:32px}
-.section{display:none} /* hide separate conference headers; title shows conf+div */
-
-.bottombar{transition:transform .3s ease, opacity .3s ease}
-.bottombar.hide{transform:translateY(100%);opacity:.2}
-
-
-/* Stronger center alignment and scaling */
-main#grid{
-  max-width: 1600px;
-  margin: 0 auto;
-  display: flex;
-  flex-direction: column;
-  align-items: center;
-}
-.card{transform: scale(1.15); transform-origin: top center; margin-bottom:40px}
-
-
-/* Center single-card view and set a readable width */
-main#grid{
-  max-width: 1600px;
-  margin: 0 auto;
-  display: flex;
-  flex-direction: column;
-  align-items: center; /* centers children horizontally */
-}
-.card{
-  width: 980px;
-  max-width: 96vw;
-  transform: scale(1.18);
-  transform-origin: top center;
-  margin: 28px auto 52px;
-}
-/* Footer hide transition (force) */
-.bottombar{transition:transform .3s ease, opacity .3s ease}
-.bottombar.hide{transform:translateY(100%);opacity:.1}

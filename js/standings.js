@@ -273,37 +273,67 @@ function computeGB(rows){
 }
 function fmtPct(p){ return p ? p.toFixed(3).replace(/^0/,'') : '.000'; }
 
-function buildTableCard(title, entries, league){
-  const rows = entries.map(e=>{
-    const team = e.team || e;
-    const w = Number(getStat(e,'wins',0));
-    const l = Number(getStat(e,'losses',0));
-    const pct = getPct(e);
-    const logo = (team.logos && team.logos[0]?.href) || team.logo || '';
-    const name = team.displayName || team.shortDisplayName || team.name || team.abbreviation;
-    return {name, w, l, wins:w, losses:l, pct, logo};
-  }).sort((a,b)=> (b.pct - a.pct) || (b.wins - a.wins) || (a.losses - b.losses));
-  computeGB(rows);
-  const rowsHtml = rows.map(r=>`
-    <tr>
-      <td class="team">
+// ---- Apple Sports–style card helpers ----
+function logoFor(team){
+  const logos = team.logos || [];
+  // Prefer the "dark" variant (made for dark backgrounds), like Apple Sports
+  const dark = logos.find(l => Array.isArray(l.rel) && l.rel.includes('dark'));
+  return (dark || logos[0])?.href || team.logo || '';
+}
+function shortName(team){
+  return team.shortDisplayName || team.name || team.displayName || team.abbreviation;
+}
+function rowFromEntry(e){
+  const team = e.team || e;
+  const w = Number(getStat(e,'wins',0));
+  const l = Number(getStat(e,'losses',0));
+  const t = Number(getStat(e,'ties',0)) || 0;
+  return {name: shortName(team), w, l, t, wins:w, losses:l, ties:t, pct:getPct(e), logo:logoFor(team)};
+}
+function columnsFor(league, view){
+  if(league==='nfl') return ['W','L','T','PCT'];
+  return ['W','L','PCT', view==='wildcard' ? 'WCGB' : 'GB'];
+}
+function cellValue(r, col){
+  switch(col){
+    case 'W': return r.wins;
+    case 'L': return r.losses;
+    case 'T': return r.ties;
+    case 'PCT': return fmtPct(r.pct);
+    case 'GB': return r.gb==='0' ? '—' : r.gb;
+    case 'WCGB': return r.wcgb==='0' ? '—' : r.wcgb;
+  }
+  return '';
+}
+function cardHtml({conf, label, rows, league, view, cutoff=-1}){
+  const cols = columnsFor(league, view);
+  const head = `<tr><th class="rank"></th><th class="team">Team</th>${cols.map(c=>`<th class="num">${c}</th>`).join('')}</tr>`;
+  const body = rows.map((r,i)=>`
+    <tr class="${i===cutoff?'cutoff':''}">
+      <td class="rank">${i+1}</td>
+      <td class="team"><div class="team-cell">
         <span class="logo">${r.logo? `<img alt="" src="${r.logo}" loading="lazy">` : ''}</span>
         <span>${r.name}</span>
-      </td>
-      <td>${r.wins}</td>
-      <td>${r.losses}</td>
-      <td>${fmtPct(r.pct)}</td>
-      <td>${r.gb==='0'?'—':r.gb}</td>
-    </tr>
-  `).join('');
-  return `<article class="card" role="region" aria-label="${title}">
-    <h3>${title} <span class="badge">${league.toUpperCase()}</span></h3>
+      </div></td>
+      ${cols.map(c=>`<td class="num">${cellValue(r,c)}</td>`).join('')}
+    </tr>`).join('');
+  return `<article class="card" role="region" aria-label="${conf} ${label}">
+    <h3>${conf} <span class="dot">•</span> ${label}</h3>
     <table class="table">
-      <thead><tr><th class="team" style="text-align:left">Team</th><th>W</th><th>L</th><th>PCT</th><th>GB</th></tr></thead>
-      <tbody>${rowsHtml}</tbody>
+      <thead>${head}</thead>
+      <tbody>${body}</tbody>
     </table>
   </article>`;
 }
+
+function buildTableCard(conf, div, entries, league){
+  const rows = entries.map(rowFromEntry)
+    .sort((a,b)=> (b.pct - a.pct) || (b.wins - a.wins) || (a.losses - b.losses));
+  computeGB(rows);
+  return cardHtml({conf, label:div, rows, league, view:'divisions'});
+}
+
+
 
 
 function bucketEntriesByConfDiv(data, league){
@@ -367,7 +397,7 @@ function groupAndRender(data, league){
     divs.forEach(d=>{
       // merge entries under same division
       const merged = [].concat(...confMap.get(conf).get(d).map(x=>x.entries));
-      html += buildTableCard(`${conf} • ${d}`, merged, league);
+      html += buildTableCard(conf, d, merged, league);
     });
   });
 
@@ -392,11 +422,11 @@ function showOnly(idx){
   cards[idx % cards.length].classList.add('active');
   currentIdx = idx % cards.length;
 }
-function startAuto(){
+function startAuto(keepPlace=false){
   const cards = getCards();
   if(cards.length===0) return;
   document.body.classList.add('rotating');
-  showOnly(0);
+  showOnly(keepPlace ? currentIdx : 0);
   if(rotateTimer) clearInterval(rotateTimer);
   rotateTimer = setInterval(()=> showOnly(currentIdx+1), 15000);
 }
@@ -415,9 +445,9 @@ manualToggle.addEventListener('change', ()=>{
 prevBtn.addEventListener('click', ()=> showOnly((currentIdx-1+getCards().length)%getCards().length));
 nextBtn.addEventListener('click', ()=> showOnly(currentIdx+1));
 
-setInterval(()=>{ if(autoEl.checked && !manualToggle.checked) render(); }, 60*1000);
+setInterval(()=>{ if(autoEl.checked) render(true); }, 60*1000);
 
-async function render(){
+async function render(keepPlace=false){
   errorEl.classList.add('hidden'); errorEl.textContent='';
   statusEl.textContent = 'Loading...';
   try{
@@ -425,8 +455,8 @@ async function render(){
     if(viewEl.value==='wildcard') renderWildcard(data, leagueEl.value);
     else groupAndRender(data, leagueEl.value);
     statusEl.textContent = `Updated ${new Date().toLocaleString()}`;
-    if(manualToggle.checked){ pager.classList.remove('hidden'); stopAuto(); showOnly(0); }
-    else { pager.classList.add('hidden'); startAuto(); }
+    if(manualToggle.checked){ pager.classList.remove('hidden'); stopAuto(); showOnly(keepPlace ? currentIdx : 0); }
+    else { pager.classList.add('hidden'); startAuto(keepPlace); }
   }catch(err){
     statusEl.textContent = 'Failed to load.';
     errorEl.textContent = String(err && err.message || err);
@@ -434,9 +464,9 @@ async function render(){
   }
 }
 
-leagueEl.addEventListener('change', render);
-seasonEl.addEventListener('change', render);
-viewEl.addEventListener('change', render);
+leagueEl.addEventListener('change', ()=>render());
+seasonEl.addEventListener('change', ()=>render());
+viewEl.addEventListener('change', ()=>render());
 autoEl.addEventListener('change', ()=>{ if(autoEl.checked && !manualToggle.checked) render(); });
 
 document.getElementById('fullscreenBtn').addEventListener('click', ()=>{
@@ -447,16 +477,7 @@ document.getElementById('fullscreenBtn').addEventListener('click', ()=>{
 
 // ---- Wild Card rendering ----
 function buildWildcardCard(title, entries, league, slots){
-  const rows = entries.map(e=>{
-    const team = e.team;
-    const w = Number(getStat(e,'wins',0));
-    const l = Number(getStat(e,'losses',0));
-    const pct = getPct(e);
-    const logo = (team.logos && team.logos[0]?.href) || team.logo || '';
-    const name = team.displayName || team.shortDisplayName || team.name || team.abbreviation;
-    const abbr = abbrFor(e, league);
-    return {name, abbr, w, l, wins:w, losses:l, pct, logo, entry:e};
-  });
+  const rows = entries.map(e=> ({...rowFromEntry(e), abbr: abbrFor(e, league), entry: e}));
 
   const byDiv = new Map();
   for(const r of rows){
@@ -479,26 +500,8 @@ function buildWildcardCard(title, entries, league, slots){
     r.wcgb = diff.toFixed(1).replace(/\.0$/,'');
   }
 
-  const rowsHtml = wcPool.map((r,i)=>`
-    <tr>
-      <td class="team">
-        <span class="logo">${r.logo? `<img alt="" src="${r.logo}" loading="lazy">` : ''}</span>
-        <span>${i < slots ? '• ' : ''}${r.name}</span>
-      </td>
-      <td>${r.wins}</td>
-      <td>${r.losses}</td>
-      <td>${fmtPct(r.pct)}</td>
-      <td>${r.wcgb==='0'?'—':r.wcgb}</td>
-    </tr>
-  `).join('');
-
-  return `<article class="card" role="region" aria-label="${title}">
-    <h3>${title} <span class="badge">${league.toUpperCase()}</span></h3>
-    <table class="table">
-      <thead><tr><th class="team" style="text-align:left">Team</th><th>W</th><th>L</th><th>PCT</th><th>WCGB</th></tr></thead>
-      <tbody>${rowsHtml}</tbody>
-    </table>
-  </article>`;
+  // A divider line under the last playoff spot, like Apple Sports
+  return cardHtml({conf:title, label:'Wild Card', rows:wcPool, league, view:'wildcard', cutoff:slots});
 }
 
 function renderWildcard(data, league){
@@ -506,14 +509,14 @@ function renderWildcard(data, league){
   let html = '';
   if(league==='nba'){
     html = `<article class="card">
-      <h3>${league.toUpperCase()} • Note</h3>
-      <div class="meta" style="padding:12px 14px">NBA doesn’t use a Wild Card format. Want a “Play-In” view (seeds 7–10) per conference?</div>
+      <h3>NBA <span class="dot">•</span> Wild Card</h3>
+      <div class="meta" style="padding:12px 14px 20px;font-size:20px;text-align:center">The NBA doesn’t use a Wild Card format.</div>
     </article>`;
   }else{
     const slots = (league==='mlb'||league==='nfl') ? 3 : 0;
     for(const conf of [...confMap.keys()].sort()){
       const entries = [].concat(...[...confMap.get(conf).values()].map(arr=>arr));
-      html += buildWildcardCard(`${conf} • Wild Card`, entries, league, slots);
+      html += buildWildcardCard(conf, entries, league, slots);
     }
   }
   gridEl.innerHTML = html;
