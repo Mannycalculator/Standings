@@ -416,21 +416,22 @@ const rotateSecsEl = document.getElementById('rotateSecs');
 try{ const saved = localStorage.getItem('rotateSecs'); if(saved && [...rotateSecsEl.options].some(o=>o.value===saved)) rotateSecsEl.value = saved; }catch{}
 function rotateMs(){ return (Number(rotateSecsEl.value)||15) * 1000; }
 
-// Crossfade: the current divisions fade out and drift up, then the next ones fade in
-const FADE_OUT_MS = 500;
+// Slide, like swiping in Apple Sports: a copy of the current divisions glides
+// out to the left while the next ones glide in from the right, at the same time.
+const SLIDE_MS = 1100;   // matches .slide-in / .slide-out in styles.css
 let switching = false;
 function goToPage(next){
   if(switching || !getCards().length) return;
   switching = true;
-  gridEl.classList.remove('swap-in');
-  gridEl.classList.add('swap-out');
-  setTimeout(()=>{
-    gridEl.classList.remove('swap-out');
-    showOnly(next);
-    void gridEl.offsetWidth;
-    gridEl.classList.add('swap-in');
-    switching = false;
-  }, FADE_OUT_MS);
+  const ghost = gridEl.cloneNode(true);
+  ghost.removeAttribute('id');
+  ghost.setAttribute('aria-hidden','true');
+  ghost.classList.remove('slide-in');
+  ghost.classList.add('ghost','slide-out');
+  gridEl.after(ghost);
+  showOnly(next);
+  gridEl.classList.remove('slide-in'); void gridEl.offsetWidth; gridEl.classList.add('slide-in');
+  setTimeout(()=>{ ghost.remove(); switching = false; }, SLIDE_MS);
 }
 let rotateTimer = null;
 let currentIdx = 0;
