@@ -57,7 +57,7 @@ select option{background:#0a1c45;color:#fff}
 
 /* Layout */
 /* Cards are scaled by JS (fitToScreen) to fill the screen in any orientation */
-main#grid{
+main#grid,main.ghost{
   height:100vh;
   display:flex;flex-direction:column;align-items:center;justify-content:center;
   gap:28px;
@@ -103,9 +103,11 @@ main#grid{
 .rotating .card{display:none}
 .rotating .card.active{display:block}
 
-/* Switching divisions: crossfade (fade out + drift up, then fade in from a soft blur) */
-@keyframes swapOut{from{opacity:1;transform:none;filter:none}to{opacity:0;transform:translateY(-14px) scale(.985);filter:blur(3px)}}
-@keyframes swapIn{from{opacity:0;transform:translateY(18px) scale(.985);filter:blur(6px)}to{opacity:1;transform:none;filter:none}}
-.swap-out{animation:swapOut .5s cubic-bezier(.4,0,1,1) both}
-.swap-in{animation:swapIn .9s cubic-bezier(.16,1,.3,1) both}
-@media (prefers-reduced-motion:reduce){.swap-out,.swap-in{animation-duration:.01s}}
+/* Switching divisions: slide, like swiping in Apple Sports. The old divisions
+   (a copy laid on top) glide out left while the new ones glide in from the right. */
+main.ghost{position:fixed;top:0;left:0;right:0;pointer-events:none;z-index:1}
+@keyframes slideOut{from{transform:translateX(0);opacity:1}to{transform:translateX(-100%);opacity:.2}}
+@keyframes slideIn{from{transform:translateX(100%);opacity:.2}to{transform:translateX(0);opacity:1}}
+.slide-out{animation:slideOut 1.1s cubic-bezier(.65,0,.35,1) both;will-change:transform,opacity}
+.slide-in{animation:slideIn 1.1s cubic-bezier(.65,0,.35,1) both;will-change:transform,opacity}
+@media (prefers-reduced-motion:reduce){.slide-out,.slide-in{animation-duration:.01s}}
